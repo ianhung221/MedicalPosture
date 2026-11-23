@@ -3,7 +3,7 @@ import { getPlatformSettings, setContinueMonitoringAcrossRoutes, setDefaultMonit
 export function renderProfilePage(container) {
   container.innerHTML = `<div class="page-stage settings-page"><section class="page-heading"><span class="product-kicker">本機平台偏好</span><h1>設定</h1></section><div class="settings-sections">
     <section class="setting-section"><div class="setting-section__heading"><span class="setting-section__icon material-symbols-rounded">tune</span><div><h2>偵測設定</h2><p>選擇預設方式並管理跨頁偵測。</p></div></div>
-      <label class="setting-row setting-row--select"><span><strong>預設偵測方式</strong><small>進入偵測頁時預先選擇；仍需自行按下開始。</small></span><select data-default-mode aria-label="預設偵測方式"><option value="smart">智慧模式</option><option value="ai">AI 姿勢辨識</option><option value="imu">手機 IMU</option></select></label>
+      <label class="setting-row setting-row--select"><span><strong>預設偵測方式</strong><small>在偵測頁標示你的預設模式；偵測仍需自行開始。</small></span><select data-default-mode aria-label="預設偵測方式"><option value="smart">智慧模式</option><option value="ai">AI 姿勢辨識</option><option value="imu">手機 IMU</option></select></label>
       <div class="setting-row"><span><strong>跨頁持續偵測</strong><small>切換平台頁面時持續目前工作階段；背景分頁、其他 App 與鎖屏的行為依裝置而異。</small></span><button class="toggle" type="button" aria-label="跨頁持續偵測" data-setting-key="continueMonitoringAcrossRoutes"></button></div>
     </section>
     <section class="setting-section"><div class="setting-section__heading"><span class="setting-section__icon material-symbols-rounded">privacy_tip</span><div><h2>資料與隱私</h2></div></div><p>偵測紀錄儲存在目前瀏覽器本機。AI 影像只用於即時辨識，不保存或上傳至雲端；手機 IMU 姿態資料在本機處理。</p></section>
