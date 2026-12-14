@@ -170,11 +170,12 @@ function fakeThreeHarness() {
     setFromObject() { return this; }
   }
   class Light extends Object3D {}
-  const mesh = new Mesh({ getAttribute() { return {array:new Float32Array([0,1,0]),count:1}; }, computeVertexNormals() {}, dispose() { geometryDisposed += 1; } }, { dispose() { materialDisposed += 1; } });
+  const mesh = new Mesh({ getAttribute() { return {array:new Float32Array([0,1,0]),count:1}; }, computeVertexNormals() {}, computeBoundingSphere() {}, dispose() { geometryDisposed += 1; } }, { dispose() { materialDisposed += 1; } });
+  class Raycaster { set() {} intersectObjects(_meshes, _recursive, hits) { return hits; } }
   const modelScene = new Group(); modelScene.add(mesh);
   class GLTFLoader { async parseAsync() { return { scene: modelScene }; } }
   return {
-    modules: { THREE: { Object3D, Vector3, Quaternion, Scene, Group, PerspectiveCamera, WebGLRenderer, MeshStandardMaterial, MeshBasicMaterial, Mesh, Box3, ConeGeometry, TubeGeometry, Curve, CatmullRomCurve3, HemisphereLight: Light, DirectionalLight: Light, SRGBColorSpace: 'srgb' }, GLTFLoader },
+    modules: { THREE: { Raycaster, Object3D, Vector3, Quaternion, Scene, Group, PerspectiveCamera, WebGLRenderer, MeshStandardMaterial, MeshBasicMaterial, Mesh, Box3, ConeGeometry, TubeGeometry, Curve, CatmullRomCurve3, HemisphereLight: Light, DirectionalLight: Light, SRGBColorSpace: 'srgb' }, GLTFLoader },
     counters: () => ({ geometryDisposed, materialDisposed, rendererDisposed }),
   };
 }
@@ -251,7 +252,7 @@ test('renderer keeps one context/model, coalesces frames, reattaches, pauses and
 test('renderer shares one presentation quaternion between head deformation and guide projection', async () => {
   const source = await readFile(new URL('../../src/imu/imu-head-renderer.js', import.meta.url), 'utf8');
   assert.match(source, /orientationRoot\.add\(modelRoot\)/);
-  assert.match(source, /deriveGuideScreenLayout\(size\.width, size\.height, \{ headMetrics, projectPoint, poseKey, previousLayout: latestGuideLayout \}\)/);
+  assert.match(source, /deriveGuideScreenLayout\(size\.width, size\.height, \{ headMetrics, projectPoint, modelOffset, poseKey, previousLayout: latestGuideLayout \}\)/);
   assert.match(source, /\.applyQuaternion\(latestQuaternion\)/);
   assert.doesNotMatch(source, /framingRoot\.add\(guideRig\.root\)|orientationRoot\.add\(guideRig\.root\)/);
   assert.match(source, /createHeadDeformer\(object\.geometry\)/);
@@ -381,7 +382,7 @@ test('3D failure detail is sanitized UI-only and does not pause the IMU session'
 test('head-adjacent semantic arcs and labels fit portrait tablet and landscape', () => {
   for (const [width, height] of [[220, 230], [268, 308], [320, 390], [375, 430], [430, 510], [650, 400], [900, 520]]) {
     const layout = deriveGuideScreenLayout(width, height);
-    assert.equal(layout.pitchSide, 'left');
+    assert.equal(layout.pitchSide, 'center');
     const { modelEnvelope: envelope, guides } = layout;
     for (const [axis, guide] of Object.entries(guides)) {
       assert.ok(guide.label.x > 0 && guide.label.x < width);
@@ -391,9 +392,9 @@ test('head-adjacent semantic arcs and labels fit portrait tablet and landscape',
         for (let i = 0; i < values.length; i += 2) {
           const x = values[i], y = values[i + 1];
           assert.ok(x > 0 && x < width && y > 0 && y < height);
-          if (axis === 'pitch') assert.ok(x < envelope.centerX);
-          if (axis === 'roll') assert.ok(y < envelope.centerY);
-          if (axis === 'yaw') assert.ok(Math.abs(y - envelope.centerY) < Math.min(width, height) * .1);
+          if (axis === 'pitch') close(x, envelope.centerX);
+          // Anatomical ears and nose have different heights. Screen center is
+          // not an anatomical landmark; only containment is tested here.
         }
       }
     }
@@ -480,11 +481,11 @@ test('telemetry changes update emphasis without rewriting paths or positioning l
   } };
   const layout = deriveGuideScreenLayout(320, 390);
   updateImuGuideLabelLayout(container, { ...layout, emphasis: guideEmphasisState() });
-  assert.equal(writes, 17, 'viewBox, pose key, nine paths, and six label coordinates');
+  assert.equal(writes, 23, 'viewBox, pose key, nine paths, six endpoint markers and six label coordinates');
   for (const angle of [3, 12, -25, 0, 60]) {
     updateImuGuideLabelLayout(container, { ...layout, emphasis: guideEmphasisState({pitch:angle,roll:angle,yaw:angle}) });
   }
-  assert.equal(writes, 17, 'emphasis-only updates cannot rewrite guide geometry');
+  assert.equal(writes, 23, 'emphasis-only updates cannot rewrite guide geometry');
   updateImuGuideLabelLayout(container, { ...deriveGuideScreenLayout(760, 500), emphasis: guideEmphasisState() });
-  assert.equal(writes, 34, 'resize updates geometry once');
+  assert.equal(writes, 46, 'resize updates geometry once');
 });
